@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "UserTracker": {
+      "title": "UserTracker",
+      "description": "Private personal streak state for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "currentStreakStartMs": {
+          "type": "number",
+          "description": "Epoch milliseconds when the active clean streak began."
+        },
+        "bestStreakHours": {
+          "type": "number",
+          "description": "Longest clean streak recorded in hours."
+        },
+        "totalRelapses": {
+          "type": "integer",
+          "description": "Total number of logged relapses."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "currentStreakStartMs",
+        "bestStreakHours",
+        "totalRelapses",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StreakRecord": {
+      "title": "StreakRecord",
+      "description": "Historical completed streak attempt archived upon relapse.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "startedAtMs": {
+          "type": "number"
+        },
+        "endedAtMs": {
+          "type": "number"
+        },
+        "durationHours": {
+          "type": "number"
+        },
+        "rankTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "startedAtMs",
+        "endedAtMs",
+        "durationHours",
+        "rankTitle",
+        "trigger",
+        "createdAt"
+      ]
+    },
+    "RelapseLog": {
+      "title": "RelapseLog",
+      "description": "Personal reflection entry logged when resetting a streak.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "trigger": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "streakDaysAtTime": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "trigger",
+        "note",
+        "streakDaysAtTime",
+        "createdAt"
+      ]
+    },
+    "DailyCheckIn": {
+      "title": "DailyCheckIn",
+      "description": "Daily mood, urge level, and completed exercise count keyed by YYYY-MM-DD.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "urgeLevel": {
+          "type": "integer"
+        },
+        "mood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "workoutsDone": {
+          "type": "integer"
+        },
+        "workoutSeconds": {
+          "type": "integer"
+        },
+        "lessonDone": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "dateKey",
+        "urgeLevel",
+        "mood",
+        "workoutsDone",
+        "note",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserCoachState": {
+      "title": "UserCoachState",
+      "description": "Synced AI Coach profile intake, daily discipline missions, guided workouts, and compact recent chat messages.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "intakeComplete": {
+          "type": "boolean"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "startedAtMs": {
+          "type": "number"
+        },
+        "userInfo": {
+          "type": "object"
+        },
+        "knownFacts": {
+          "type": "array"
+        },
+        "photoInsights": {
+          "type": "array"
+        },
+        "missions": {
+          "type": "array"
+        },
+        "workouts": {
+          "type": "array"
+        },
+        "lesson": {
+          "type": "object"
+        },
+        "messages": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "intakeComplete",
+        "goal",
+        "startedAtMs",
+        "userInfo",
+        "knownFacts",
+        "photoInsights",
+        "missions",
+        "workouts",
+        "messages",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserTracker" },
+      "description": "Private user tracker state, strictly readable and writable only by the owning user."
+    },
+    "/users/{userId}/streaks/{streakId}": {
+      "schema": { "$ref": "#/entities/StreakRecord" },
+      "description": "Historical completed streaks belonging to userId."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/RelapseLog" },
+      "description": "Personal relapse logs belonging to userId."
+    },
+    "/users/{userId}/checkins/{checkinId}": {
+      "schema": { "$ref": "#/entities/DailyCheckIn" },
+      "description": "Daily mood, urge rating, and workout count entries belonging to userId."
+    },
+    "/users/{userId}/coach/{docId}": {
+      "schema": { "$ref": "#/entities/UserCoachState" },
+      "description": "Private AI Coach profile, missions, guided workouts, and text chat state belonging to userId."
+    }
+  }
+}

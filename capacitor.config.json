@@ -1,0 +1,13 @@
+{
+  "appId": "com.nomore.app",
+  "appName": "No More",
+  "webDir": "dist",
+  "backgroundColor": "#000000",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#000000",
+    "allowMixedContent": false
+  }
+}

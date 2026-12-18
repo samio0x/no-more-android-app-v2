@@ -1,0 +1,6 @@
+{
+  "name": "NoMore",
+  "description": "Simple streak tracker with Chad rank milestones, Panic SOS breathing reset, and relapse history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

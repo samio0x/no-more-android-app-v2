@@ -1,0 +1,431 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 3. Validation Blueprints
+    function isValidUserTracker(data) {
+      return data.keys().hasAll([
+        'uid',
+        'currentStreakStartMs',
+        'bestStreakHours',
+        'totalRelapses',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid',
+        'currentStreakStartMs',
+        'bestStreakHours',
+        'totalRelapses',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.uid is string &&
+      data.uid == request.auth.uid &&
+      isValidId(data.uid) &&
+      (data.currentStreakStartMs is int || data.currentStreakStartMs is float) &&
+      data.currentStreakStartMs >= 0 &&
+      (data.bestStreakHours is int || data.bestStreakHours is float) &&
+      data.bestStreakHours >= 0 &&
+      data.totalRelapses is int &&
+      data.totalRelapses >= 0 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidStreakRecord(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'startedAtMs',
+        'endedAtMs',
+        'durationHours',
+        'rankTitle',
+        'trigger',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'startedAtMs',
+        'endedAtMs',
+        'durationHours',
+        'rankTitle',
+        'trigger',
+        'createdAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      (data.startedAtMs is int || data.startedAtMs is float) &&
+      data.startedAtMs >= 0 &&
+      (data.endedAtMs is int || data.endedAtMs is float) &&
+      data.endedAtMs >= data.startedAtMs &&
+      (data.durationHours is int || data.durationHours is float) &&
+      data.durationHours >= 0 &&
+      data.rankTitle is string &&
+      data.rankTitle.size() >= 1 &&
+      data.rankTitle.size() <= 60 &&
+      data.trigger is string &&
+      data.trigger.size() >= 1 &&
+      data.trigger.size() <= 60 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidRelapseLog(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'trigger',
+        'note',
+        'streakDaysAtTime',
+        'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'trigger',
+        'note',
+        'streakDaysAtTime',
+        'createdAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.trigger is string &&
+      data.trigger.size() >= 1 &&
+      data.trigger.size() <= 60 &&
+      data.note is string &&
+      data.note.size() <= 500 &&
+      (data.streakDaysAtTime is int || data.streakDaysAtTime is float) &&
+      data.streakDaysAtTime >= 0 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidDailyCheckIn(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'dateKey',
+        'urgeLevel',
+        'mood',
+        'workoutsDone',
+        'note',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'dateKey',
+        'urgeLevel',
+        'mood',
+        'workoutsDone',
+        'workoutSeconds',
+        'lessonDone',
+        'note',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.dateKey is string &&
+      data.dateKey.size() == 10 &&
+      data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+      data.urgeLevel is int &&
+      data.urgeLevel >= 1 &&
+      data.urgeLevel <= 5 &&
+      data.mood is string &&
+      data.mood.size() >= 1 &&
+      data.mood.size() <= 24 &&
+      data.workoutsDone is int &&
+      data.workoutsDone >= 0 &&
+      data.workoutsDone <= 50 &&
+      (!('workoutSeconds' in data) || (data.workoutSeconds is int && data.workoutSeconds >= 0 && data.workoutSeconds <= 14400)) &&
+      (!('lessonDone' in data) || data.lessonDone is bool) &&
+      data.note is string &&
+      data.note.size() <= 240 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCoachUserInfo(info) {
+      return info is map &&
+      info.keys().hasAll([
+        'ageOrStage',
+        'wakeSleepSchedule',
+        'dailySchedule',
+        'biggestTriggers',
+        'currentHabits',
+        'bodyAndFitnessStats',
+        'workoutFocuses',
+        'primaryGoal'
+      ]) &&
+      info.keys().hasOnly([
+        'ageOrStage',
+        'wakeSleepSchedule',
+        'dailySchedule',
+        'biggestTriggers',
+        'currentHabits',
+        'bodyAndFitnessStats',
+        'trainingStyle',
+        'workoutFocuses',
+        'primaryGoal'
+      ]) &&
+      info.ageOrStage is string && info.ageOrStage.size() <= 140 &&
+      info.wakeSleepSchedule is string && info.wakeSleepSchedule.size() <= 140 &&
+      info.dailySchedule is string && info.dailySchedule.size() <= 220 &&
+      info.biggestTriggers is string && info.biggestTriggers.size() <= 220 &&
+      info.currentHabits is string && info.currentHabits.size() <= 220 &&
+      info.bodyAndFitnessStats is string && info.bodyAndFitnessStats.size() <= 220 &&
+      (!('trainingStyle' in info) || (info.trainingStyle is string && info.trainingStyle.size() <= 24)) &&
+      info.primaryGoal is string && info.primaryGoal.size() <= 160 &&
+      info.workoutFocuses is list &&
+      info.workoutFocuses.size() <= 3 &&
+      (info.workoutFocuses.size() == 0 || info.workoutFocuses[0] is string);
+    }
+
+    function isValidCoachLesson(lesson) {
+      return lesson is map &&
+      lesson.keys().hasOnly([
+        'id',
+        'title',
+        'summary',
+        'actionStep',
+        'archetype',
+        'xpReward',
+        'completed'
+      ]) &&
+      (!('id' in lesson) || (lesson.id is string && lesson.id.size() <= 64)) &&
+      (!('title' in lesson) || (lesson.title is string && lesson.title.size() <= 90)) &&
+      (!('summary' in lesson) || (lesson.summary is string && lesson.summary.size() <= 220)) &&
+      (!('actionStep' in lesson) || (lesson.actionStep is string && lesson.actionStep.size() <= 140)) &&
+      (!('archetype' in lesson) || (lesson.archetype is string && lesson.archetype.size() <= 24)) &&
+      (!('xpReward' in lesson) || (lesson.xpReward is int && lesson.xpReward >= 0 && lesson.xpReward <= 100)) &&
+      (!('completed' in lesson) || lesson.completed is bool);
+    }
+
+    function isValidCoachState(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'intakeComplete',
+        'goal',
+        'startedAtMs',
+        'userInfo',
+        'knownFacts',
+        'photoInsights',
+        'missions',
+        'workouts',
+        'messages',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'intakeComplete',
+        'goal',
+        'startedAtMs',
+        'userInfo',
+        'knownFacts',
+        'photoInsights',
+        'missions',
+        'workouts',
+        'lesson',
+        'messages',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string &&
+      data.ownerId == request.auth.uid &&
+      isValidId(data.ownerId) &&
+      data.intakeComplete is bool &&
+      data.goal is string &&
+      data.goal.size() <= 160 &&
+      (data.startedAtMs is int || data.startedAtMs is float) &&
+      data.startedAtMs >= 0 &&
+      isValidCoachUserInfo(data.userInfo) &&
+      data.knownFacts is list &&
+      data.knownFacts.size() <= 12 &&
+      (data.knownFacts.size() == 0 || data.knownFacts[0] is string) &&
+      data.photoInsights is list &&
+      data.photoInsights.size() <= 6 &&
+      (data.photoInsights.size() == 0 || data.photoInsights[0] is string) &&
+      data.missions is list &&
+      data.missions.size() <= 4 &&
+      (data.missions.size() == 0 || data.missions[0] is map) &&
+      data.workouts is list &&
+      data.workouts.size() <= 6 &&
+      (data.workouts.size() == 0 || data.workouts[0] is map) &&
+      (!('lesson' in data) || isValidCoachLesson(data.lesson)) &&
+      data.messages is list &&
+      data.messages.size() <= 12 &&
+      (data.messages.size() == 0 || data.messages[0] is map) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // 4. Collection Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserTracker(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserTracker(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentStreakStartMs',
+            'bestStreakHours',
+            'totalRelapses',
+            'updatedAt'
+          ])
+        );
+      allow delete: if false;
+
+      match /streaks/{streakId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(streakId);
+        allow list: if isOwner(userId) &&
+          isValidId(userId) &&
+          resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(streakId) &&
+          isValidStreakRecord(incoming()) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(streakId);
+      }
+
+      match /logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow list: if isOwner(userId) &&
+          isValidId(userId) &&
+          resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(logId) &&
+          isValidRelapseLog(incoming()) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(logId);
+      }
+
+      match /checkins/{checkinId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(checkinId);
+        allow list: if isOwner(userId) &&
+          isValidId(userId) &&
+          resource.data.ownerId == request.auth.uid;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(checkinId) &&
+          incoming().dateKey == checkinId &&
+          isValidDailyCheckIn(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(checkinId) &&
+          isValidDailyCheckIn(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().dateKey == existing().dateKey &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'urgeLevel',
+            'mood',
+            'workoutsDone',
+            'workoutSeconds',
+            'lessonDone',
+            'note',
+            'updatedAt'
+          ]);
+        allow delete: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          isValidId(checkinId);
+      }
+
+      match /coach/{docId} {
+        allow get: if isOwner(userId) && isValidId(userId) && docId == 'state';
+        allow list: if false;
+        allow create: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'state' &&
+          isValidCoachState(incoming()) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified() &&
+          isOwner(userId) &&
+          isValidId(userId) &&
+          docId == 'state' &&
+          isValidCoachState(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'intakeComplete',
+            'goal',
+            'startedAtMs',
+            'userInfo',
+            'knownFacts',
+            'photoInsights',
+            'missions',
+            'workouts',
+            'lesson',
+            'messages',
+            'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+  }
+}
